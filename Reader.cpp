@@ -1,54 +1,167 @@
-ï»¿#include "Reader.h"
+#include "Reader.h"
+#include "EResource.h"
+#include <istream>
+#include <ostream>
 
-Reader::Reader(string name) : readerName(name)
-{
+const double Reader::DAILY_FINE = 0.1;
+
+Reader::Reader(string name, int maxBorrow)
+    : name(name), maxBorrow(maxBorrow) {
 }
 
-bool Reader::borrowBook(Book* b)
-{
-	if (b == nullptr)
-	{
-		cout << "å›¾ä¹¦ä¸å­˜åœ¨ï¼Œå€Ÿä¹¦å¤±è´¥ï¼" << endl;
-		return false;
-	}
-	if (!b->getAvailable())
-	{
-		cout << "è¯¥ä¹¦å·²è¢«å€Ÿå‡ºï¼Œæ— æ³•å€Ÿé˜…ï¼" << endl;
-	}
-	b->setAvailable(false);
-	borrowList.push_back(b);
-	cout << readerName << " å€Ÿä¹¦æˆåŠŸï¼šã€Š" << b->getName() << "ã€‹" << endl;
-	return true;
+double Reader::getDailyFine() { return DAILY_FINE; }
+
+// Ñ§ºÅ/¹¤ºÅÖ»ÔÊÐí×ÖÄ¸ºÍÊý×Ö£¬³¤¶È 1~20
+bool Reader::isValidReaderNumber(const string& value) {
+    if (value.empty() || value.size() > 20) return false;
+    for (size_t i = 0; i < value.size(); i++) {
+        char c = value[i];
+        bool digit = (c >= '0' && c <= '9');
+        bool lower = (c >= 'a' && c <= 'z');
+        bool upper = (c >= 'A' && c <= 'Z');
+        if (!digit && !lower && !upper) return false;
+    }
+    return true;
 }
 
-bool Reader::returnBook(Book* b)
-{
-	for (size_t i = 0; i < borrowList.size(); i++)
-	{
-		if (borrowList[i] == b)
-		{
-			b->setAvailable(true);
-			borrowList.erase(borrowList.begin() + i);
-			cout << readerName << " è¿˜ä¹¦æˆåŠŸï¼šã€Š" << b->getName() << "ã€‹" << endl;
-			return true;
-		}
-	}
-	cout << "è¯¥ä¹¦ä¸åœ¨" << readerName << "çš„å€Ÿé˜…åˆ—è¡¨ä¸­ï¼" << endl;
-	return false;
+string Reader::getName() const { return name; }
+void Reader::setName(string value) { name = value; }
+bool Reader::setMaxBorrow(int value) {
+    if (value <= 0) return false;
+    maxBorrow = value;
+    return true;
+}
+int Reader::getMaxBorrow() const { return maxBorrow; }
+
+string Reader::getNumber() const { return ""; }
+bool Reader::setNumber(const string&) { return false; }
+string Reader::getDepartment() const { return ""; }
+void Reader::setDepartment(const string&) {}
+
+string Reader::getReaderId() const { return name; }
+string Reader::getReaderType() const { return "READER"; }
+string Reader::getTypeName() const { return "¶ÁÕß"; }
+
+int Reader::getLoanDays(const Resource* r) const {
+    if (!r) return 30;
+    if (dynamic_cast<const EResource*>(r)) return 0;
+    return r->getLoanDays();
 }
 
-void Reader::showBorrow()
-{
-	cout << readerName << " å½“å‰å€Ÿé˜…çš„å›¾ä¹¦ï¼š" << endl;
-	if (borrowList.empty())
-	{
-		cout << "  ï¼ˆæ— å€Ÿé˜…å›¾ä¹¦ï¼‰" << endl;
-		return;
-	}
-	for (size_t i = 0; i < borrowList.size(); i++)
-	{
-		cout << "  ã€Š" << borrowList[i]->getName()
-			<< "ã€‹ ISBNï¼š" << borrowList[i]->getIsbn() << endl;
-	}
+bool Reader::borrow(Resource* r) {
+    if (!r) { cout << "×ÊÔ´²»´æÔÚ£¡" << endl; return false; }
+    int countedBorrow = 0;
+    for (size_t i = 0; i < myBorrow.size(); i++) {
+        if (myBorrow[i].res && myBorrow[i].res->countsTowardBorrowLimit())
+            countedBorrow++;
+    }
+    if (r->countsTowardBorrowLimit() && countedBorrow >= getMaxBorrow()) {
+        cout << "ÒÑ´ï×î´ó½èÔÄÊý£¨" << getMaxBorrow() << " ±¾£©£¡" << endl;
+        return false;
+    }
+    if (!r->borrowOne()) {
+        cout << "¡¶" << r->getTitle() << "¡·ÒÑÈ«²¿½è³ö£¡" << endl;
+        return false;
+    }
+    BorrowRecord rec;
+    rec.res = r;
+    rec.borrowTime = time(nullptr);
+    int loanDays = getLoanDays(r);
+    rec.dueTime = loanDays > 0 ? rec.borrowTime + (time_t)loanDays * 24 * 3600 : 0;
+    myBorrow.push_back(rec);
+    cout << name << " ½èÔÄ³É¹¦£º¡¶" << r->getTitle() << "¡·";
+    if (loanDays > 0) cout << "£¬" << loanDays << " ÌìÄÚ¹é»¹¡£" << endl;
+    else cout << "£¬ÎÞ½èÔÄÆÚÏÞ¡£" << endl;
+    return true;
 }
 
+// ·µ»ØÓâÆÚÌìÊý£¨ÏòÉÏÈ¡Õû£©£¬Î´ÓâÆÚ·µ»Ø 0
+double Reader::calcFine(const BorrowRecord& rec) const {
+    time_t now = time(nullptr);
+    if (rec.dueTime == 0 || now <= rec.dueTime) return 0.0;
+    long seconds = (long)(now - rec.dueTime);
+    return (double)((int)(seconds / (24 * 3600)) + 1);
+}
+
+bool Reader::giveBack(Resource* r) {
+    if (!r) { cout << "×ÊÔ´²»´æÔÚ£¡" << endl; return false; }
+    for (size_t i = 0; i < myBorrow.size(); i++) {
+        if (myBorrow[i].res == r) {
+            r->giveBackOne();
+            double fine = calcFine(myBorrow[i]) * DAILY_FINE;
+            if (myBorrow[i].dueTime == 0)
+                cout << name << " ¹é»¹³É¹¦£º¡¶" << r->getTitle() << "¡·" << endl;
+            else if (fine > 0)
+                cout << "ÌáÐÑ£º¡¶" << r->getTitle() << "¡·ÒÑÓâÆÚ£¬·£¿î "
+                << fixed << setprecision(2) << fine << " Ôª¡£" << defaultfloat << endl;
+            else
+                cout << name << " °´Ê±¹é»¹³É¹¦£º¡¶" << r->getTitle() << "¡·" << endl;
+            myBorrow.erase(myBorrow.begin() + i);
+            return true;
+        }
+    }
+    cout << "¡¶" << r->getTitle() << "¡·²»ÔÚ " << name << " µÄ½èÔÄÁÐ±íÖÐ£¡" << endl;
+    return false;
+}
+
+void Reader::showBorrowed() const {
+    time_t now = time(nullptr);
+    int countedBorrow = 0;
+    for (size_t i = 0; i < myBorrow.size(); i++) {
+        if (myBorrow[i].res && myBorrow[i].res->countsTowardBorrowLimit())
+            countedBorrow++;
+    }
+    cout << name << " µ±Ç°½èÔÄ£¨" << countedBorrow << "/" << getMaxBorrow()
+        << " ±¾ÊýÏÞÖÆÄÚ£¬ÁíÓÐµç×Ó×ÊÔ´²»¼ÆÈë£©£º" << endl;
+    if (myBorrow.empty()) { cout << "  £¨ÎÞ£©" << endl; return; }
+    for (size_t i = 0; i < myBorrow.size(); i++) {
+        const BorrowRecord& rec = myBorrow[i];
+        if (!rec.res) continue;
+        double fine = calcFine(rec) * DAILY_FINE;
+        cout << "  ¡¶" << rec.res->getTitle() << "¡· ±àºÅ£º" << rec.res->getId();
+        if (rec.dueTime == 0)
+            cout << "  [ÎÞ½èÔÄÆÚÏÞ]";
+        else if (fine > 0)
+            cout << "  [ÒÑÓâÆÚ£¬·£¿î " << fixed << setprecision(2) << fine
+            << " Ôª]" << defaultfloat;
+        else
+            cout << "  [»¹Ê£ " << (long)((rec.dueTime - now) / (24 * 3600)) << " Ììµ½ÆÚ]";
+        cout << endl;
+    }
+}
+
+void Reader::showInfo() const {
+    cout << "[" << getTypeName() << "] ÐÕÃû£º" << name
+        << "  ±àºÅ£º" << getReaderId()
+        << "  Ñ§ºÅ/¹¤ºÅ£º" << getNumber() << endl;
+    cout << "          ÔºÏµ£º" << getDepartment()
+        << "  ×î´ó½èÔÄ£º" << getMaxBorrow() << " ±¾"
+        << "  µ±Ç°½èÔÄ£º" << myBorrow.size() << " Ïî" << endl;
+}
+
+bool Reader::hasBorrowed() const { return !myBorrow.empty(); }
+int Reader::getBorrowCount() const { return (int)myBorrow.size(); }
+
+const vector<BorrowRecord>& Reader::getBorrowRecords() const { return myBorrow; }
+
+bool Reader::setBorrowRecords(const vector<BorrowRecord>& records) {
+    for (size_t i = 0; i < records.size(); i++)
+        if (!records[i].res) return false;
+    myBorrow = records;
+    return true;
+}
+
+bool Reader::saveProfileFields(ostream& out) const {
+    out << quoted(name) << ' ' << maxBorrow;
+    return static_cast<bool>(out);
+}
+
+bool Reader::loadProfileFields(istream& in) {
+    string loadedName;
+    int loadedMaxBorrow;
+    if (!(in >> quoted(loadedName) >> loadedMaxBorrow) || loadedMaxBorrow <= 0)
+        return false;
+    name = loadedName;
+    maxBorrow = loadedMaxBorrow;
+    return true;
+}

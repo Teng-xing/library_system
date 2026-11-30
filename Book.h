@@ -1,43 +1,13 @@
 #pragma once
-#include <iostream>
-#include <string>
-using namespace std;
-
-class Book
-{
+#include "Resource.h"
+class Book : public Resource {
 private:
-	string name;      //图书名称
-	string isbn;      //isbn编号
-	string press;     //出版社
-	double price;     //价格
-	int page;         //页数
-	bool isAvailable; //true：可借 false：不可借
-
+    string isbn, author; int pages;
 public:
-	// 默认构造函数
-	Book();
-	// 重载构造函数
-	Book(string n, string i, string p, double pr, int pg, bool avail);
-
-	// 合法性校验 isbn简单校验：不为空
-	bool checkIsbnValid(string isbn);
-
-	// set 修改成员
-	void setName(string n);
-	void setIsbn(string i);
-	void setPress(string p);
-	void setPrice(double pr);
-	void setPage(int pg);
-	void setAvailable(bool b);
-
-	// get 获取成员
-	string getName();
-	string getIsbn();
-	string getPress();
-	double getPrice();
-	int getPage();
-	bool getAvailable();
-
-	//输出图书全部信息
-	void showInfo();
+	Book();//这里是默认构造函数的声明，初始化Book类的成员变量isbn、author和pages    
+    Book(string id, string title, string pub, double price, int stock,
+		string isbn, string author, int pages);//这里是构造函数的声明，参数包括资源编号、标题、出版社、价格、库存数量、ISBN号、作者和页数
+    void setIsbn(string isbn); void setAuthor(string a); void setPages(int p);
+    string getIsbn(); string getAuthor(); int getPages();
+    void show() const override;
 };

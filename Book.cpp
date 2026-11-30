@@ -1,82 +1,19 @@
 #include "Book.h"
-
-//默认构造
-Book::Book()
-{
-	name = "未知书名";
-	isbn = "00000000";
-	press = "未知出版社";
-	price = 0.0;
-	page = 0;
-	isAvailable = true;
+Book::Book() :Resource() { isbn = "0000000000000"; author = "未知作者"; pages = 0; }//:是在构造函数初始化列表中调用父类Resource的默认构造函数，并初始化Book类的成员变量isbn、author和pages。 
+Book::Book(string id, string title, string pub, double price, int stock,
+    string isbn, string author, int pages)
+    :Resource(id, title, pub, price, stock) {
+    this->isbn = isbn; this->author = author;
+    this->pages = (pages > 0) ? pages : 0;
 }
-
-//重载构造
-Book::Book(string n, string i, string p, double pr, int pg, bool avail)
-{
-	name = n;
-	if (checkIsbnValid(i))
-		isbn = i;
-	else
-		isbn = "00000000";
-
-	press = p;
-	if (pr > 0)
-		price = pr;
-	else
-		price = 0;
-
-	if (pg > 0)
-		page = pg;
-	else
-		page = 0;
-
-	isAvailable = avail;
-}
-
-bool Book::checkIsbnValid(string isbn)
-{
-	//简单校验：isbn不能为空字符串
-	if (isbn.empty())
-		return false;
-	return true;
-}
-
-void Book::setName(string n) { name = n; }
-void Book::setIsbn(string i)
-{
-	if (checkIsbnValid(i))
-		isbn = i;
-}
-void Book::setPress(string p) { press = p; }
-void Book::setPrice(double pr)
-{
-	if (pr >= 0) price = pr;
-}
-void Book::setPage(int pg)
-{
-	if (pg >= 0) page = pg;
-}
-void Book::setAvailable(bool b) { isAvailable = b; }
-
-string Book::getName() { return name; }
+void Book::setIsbn(string isbn) { this->isbn = isbn; }
+void Book::setAuthor(string a) { author = a; }
+void Book::setPages(int p) { if (p > 0)pages = p; }
 string Book::getIsbn() { return isbn; }
-string Book::getPress() { return press; }
-double Book::getPrice() { return price; }
-int Book::getPage() { return page; }
-bool Book::getAvailable() { return isAvailable; }
-
-void Book::showInfo()
-{
-	cout << "----------图书信息----------" << endl;
-	cout << "书名：" << name << endl;
-	cout << "ISBN：" << isbn << endl;
-	cout << "出版社：" << press << endl;
-	cout << "价格：" << price << endl;
-	cout << "页数：" << page << endl;
-	if (isAvailable)
-		cout << "状态：可借阅" << endl;
-	else
-		cout << "状态：不可借阅" << endl;
-	cout << "----------------------------" << endl;
+string Book::getAuthor() { return author; }
+int Book::getPages() { return pages; }
+void Book::show() const {
+    cout << "【一般图书】"; Resource::show();
+    cout << "ISBN：" << isbn << "  作者：" << author << "  页数：" << pages << endl;
+    cout << "----------------------------" << endl;
 }
