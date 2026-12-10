@@ -11,11 +11,10 @@ class Library;
 // 借阅人（用户）管理类：负责学生/教师对象的创建、查询、修改、删除和持久化
 class ReaderManager {
 private:
-    vector<Reader*> readers;
-
-    // 禁止拷贝，避免多个管理器同时释放同一批对象
+    // vector 容器：保存所有读者的基类指针。。。。。
+	vector<Reader*> readers;//存放所有读者对象的指针
     ReaderManager(const ReaderManager&);
-    ReaderManager& operator=(const ReaderManager&);
+    ReaderManager& operator=(const ReaderManager&) = delete;
 public:
     ReaderManager();
     ~ReaderManager();
@@ -34,7 +33,7 @@ public:
     void showAll() const;
     void showOne(const string& id) const;
     void showAllBorrowed() const;
-    void showOverdue() const;
+    void showOverdue() const;//逾期检查
     size_t size() const;
 
     bool save(ostream& out) const;

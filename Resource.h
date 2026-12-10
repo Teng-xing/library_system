@@ -23,7 +23,7 @@ public:
     void addStock(int n);
     bool reduceStock(int n);
     bool setLoanDays(int days);
-    virtual bool restoreBorrowedStock(int n);
+	virtual bool restoreBorrowedStock(int n);//这个虚函数用于恢复已借出的库存数量，子类可以根据需要重写它
 
     string getId() const;
     string getTitle() const;
@@ -33,14 +33,14 @@ public:
     int getBorrowedStock() const;
     int getAvailableStock() const;
     int getLoanDays() const;
-    virtual bool hasLimitedStock() const;
-    virtual bool hasLoanPeriod() const;
-
-    virtual bool borrowOne();
+	//这下面是几个虚函数，用于判断资源是否有库存限制、是否有借阅期限、借阅和归还资源的行为，以及是否计入个人借阅上限
+	virtual bool hasLimitedStock() const;//用于判断资源是否有库存限制，
+	virtual bool hasLoanPeriod() const;//用于判断资源是否有借阅期限，
+	virtual bool borrowOne();//借阅资源 
     virtual void giveBackOne();//不同资源借还逻辑不同，借还行为，virtual实现多态，多个子类多个状态
     virtual bool countsTowardBorrowLimit() const;
-
-	virtual void show() const;//这里是虚函数，子类可以重写show()方法，实现不同资源类型的显示效果
+ // 虚函数：通过 Resource 指针调用时，会执行实际资源子类重写的 show()
+    virtual void show() const;
 private:
     static bool checkCodeValid(const string& code);
 };

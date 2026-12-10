@@ -9,6 +9,7 @@ public:
         int issueNo, string period);
     void setIssueNo(int n); void setPeriod(string p);
     int getIssueNo(); string getPeriod();
+    // 重写 Resource::show，显示杂志专有信息
     void show() const override;
 }; 
 

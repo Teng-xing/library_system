@@ -5,6 +5,7 @@
 
 const double Reader::DAILY_FINE = 0.1;
 
+// 初始化读者姓名和最大借阅数量。
 Reader::Reader(string name, int maxBorrow)
     : name(name), maxBorrow(maxBorrow) {
 }
@@ -48,7 +49,7 @@ int Reader::getLoanDays(const Resource* r) const {
     return r->getLoanDays();
 }
 
-bool Reader::borrow(Resource* r) {
+bool Reader::borrow(Resource* r) {//借阅资源
     if (!r) { cout << "资源不存在！" << endl; return false; }
     int countedBorrow = 0;
     for (size_t i = 0; i < myBorrow.size(); i++) {
@@ -79,16 +80,17 @@ bool Reader::borrow(Resource* r) {
 double Reader::calcFine(const BorrowRecord& rec) const {
     time_t now = time(nullptr);
     if (rec.dueTime == 0 || now <= rec.dueTime) return 0.0;
-    long seconds = (long)(now - rec.dueTime);
+    long seconds = (long)(now - rec.dueTime);//
     return (double)((int)(seconds / (24 * 3600)) + 1);
 }
 
+// 归还当前借阅资源、计算逾期罚款并移除活动借阅记录。
 bool Reader::giveBack(Resource* r) {
     if (!r) { cout << "资源不存在！" << endl; return false; }
     for (size_t i = 0; i < myBorrow.size(); i++) {
         if (myBorrow[i].res == r) {
-            r->giveBackOne();
-            double fine = calcFine(myBorrow[i]) * DAILY_FINE;
+			r->giveBackOne();//这是资源的归还操作，恢复库存   
+			double fine = calcFine(myBorrow[i]) * DAILY_FINE;//这里计算罚款金额 
             if (myBorrow[i].dueTime == 0)
                 cout << name << " 归还成功：《" << r->getTitle() << "》" << endl;
             else if (fine > 0)
@@ -104,6 +106,7 @@ bool Reader::giveBack(Resource* r) {
     return false;
 }
 
+// 显示该读者当前借阅的资源及到期状态。
 void Reader::showBorrowed() const {
     time_t now = time(nullptr);
     int countedBorrow = 0;
@@ -130,6 +133,7 @@ void Reader::showBorrowed() const {
     }
 }
 
+// 显示读者基本资料和借阅数量。
 void Reader::showInfo() const {
     cout << "[" << getTypeName() << "] 姓名：" << name
         << "  编号：" << getReaderId()
@@ -144,6 +148,7 @@ int Reader::getBorrowCount() const { return (int)myBorrow.size(); }
 
 const vector<BorrowRecord>& Reader::getBorrowRecords() const { return myBorrow; }
 
+// 设置从文件恢复的当前借阅记录，并检查资源指针。
 bool Reader::setBorrowRecords(const vector<BorrowRecord>& records) {
     for (size_t i = 0; i < records.size(); i++)
         if (!records[i].res) return false;
@@ -151,11 +156,13 @@ bool Reader::setBorrowRecords(const vector<BorrowRecord>& records) {
     return true;
 }
 
+// 将读者基类档案字段写入输出流。
 bool Reader::saveProfileFields(ostream& out) const {
     out << quoted(name) << ' ' << maxBorrow;
     return static_cast<bool>(out);
 }
 
+// 从输入流读取并校验读者基类档案字段。
 bool Reader::loadProfileFields(istream& in) {
     string loadedName;
     int loadedMaxBorrow;

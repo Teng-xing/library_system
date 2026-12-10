@@ -15,13 +15,16 @@ void deleteReaders(vector<Reader*>& readers) {
 }
 }
 
+// 初始化读者管理器。
 ReaderManager::ReaderManager() {
 }
 
+// 析构时释放管理器持有的读者对象。
 ReaderManager::~ReaderManager() {
     deleteReaders(readers);
 }
 
+// 添加读者并检查读者编号是否重复。
 bool ReaderManager::add(Reader* reader) {
     if (!reader) return false;
     if (hasId(reader->getReaderId())) {
@@ -35,6 +38,7 @@ bool ReaderManager::add(Reader* reader) {
     return true;
 }
 
+// 校验学生资料后创建学生读者对象。
 bool ReaderManager::addStudent(const string& name, const string& studentId,
     const string& department, int maxBorrow) {
     if (name.empty()) { cout << "姓名不能为空！" << endl; return false; }
@@ -50,6 +54,7 @@ bool ReaderManager::addStudent(const string& name, const string& studentId,
     return add(new Student(name, studentId, department, maxBorrow));
 }
 
+// 校验教师资料后创建教师读者对象。
 bool ReaderManager::addTeacher(const string& name, const string& teacherId,
     const string& department, int maxBorrow) {
     if (name.empty()) { cout << "姓名不能为空！" << endl; return false; }
@@ -81,12 +86,14 @@ Reader* ReaderManager::findById(const string& id) const {
     return found;
 }
 
+// 检查读者编号是否已存在，可排除正在修改的读者。
 bool ReaderManager::hasId(const string& id, const Reader* except) const {
     for (size_t i = 0; i < readers.size(); i++)
         if (readers[i] != except && readers[i]->getReaderId() == id) return true;
     return false;
 }
 
+// 删除读者；存在未归还资源时拒绝删除。
 bool ReaderManager::removeById(const string& id) {
     for (size_t i = 0; i < readers.size(); i++) {
         if (readers[i]->getReaderId() == id || readers[i]->getNumber() == id) {
@@ -106,10 +113,12 @@ bool ReaderManager::removeById(const string& id) {
     return false;
 }
 
+// 删除所有读者并清空管理列表。
 void ReaderManager::clear() {
     deleteReaders(readers);
 }
 
+// 显示全部读者档案。
 void ReaderManager::showAll() const {
     cout << "====== 全部借阅人（共 " << readers.size() << " 人）======" << endl;
     if (readers.empty()) {
@@ -120,12 +129,14 @@ void ReaderManager::showAll() const {
         readers[i]->showInfo();
 }
 
+// 按编号查找并显示单个读者档案。
 void ReaderManager::showOne(const string& id) const {
     Reader* reader = findById(id);
     if (!reader) { cout << "未找到读者：" << id << endl; return; }
     reader->showInfo();
 }
 
+// 汇总显示所有读者当前未归还的借阅记录。
 void ReaderManager::showAllBorrowed() const {
     cout << "====== 全部借阅记录 ======" << endl;
     int count = 0;
@@ -138,6 +149,7 @@ void ReaderManager::showAllBorrowed() const {
     if (count == 0) cout << "  （当前没有任何借阅记录）" << endl;
 }
 
+// 检查并显示所有已逾期的借阅记录及罚款金额。
 void ReaderManager::showOverdue() const {
     time_t now = time(nullptr);
     int count = 0;
@@ -161,6 +173,7 @@ void ReaderManager::showOverdue() const {
 
 size_t ReaderManager::size() const { return readers.size(); }
 
+// 将读者档案和当前借阅记录写入输出流。
 bool ReaderManager::save(ostream& out) const {
     for (size_t i = 0; i < readers.size(); i++)
         if (!readers[i]) return false;
@@ -186,7 +199,9 @@ bool ReaderManager::save(ostream& out) const {
     return static_cast<bool>(out);
 }
 
-bool ReaderManager::load(istream& in, Library& library) {
+// 从输入流重建读者档案，并关联其借阅资源。
+bool ReaderManager::load(istream& in, Library& library) {//依赖于Library对象来查找资源
+
     string token;
     size_t profileCount = 0;
     if (!(in >> token) || token != "READER_PROFILES" || !(in >> profileCount))

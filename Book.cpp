@@ -12,6 +12,7 @@ void Book::setPages(int p) { if (p > 0)pages = p; }
 string Book::getIsbn() { return isbn; }
 string Book::getAuthor() { return author; }
 int Book::getPages() { return pages; }
+// 显示图书通用资源信息以及 ISBN、作者和页数。
 void Book::show() const {
     cout << "【一般图书】"; Resource::show();
     cout << "ISBN：" << isbn << "  作者：" << author << "  页数：" << pages << endl;

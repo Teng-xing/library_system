@@ -23,12 +23,14 @@ string Student::getReaderId() const { return "student:" + studentId; }
 string Student::getReaderType() const { return "STUDENT"; }
 string Student::getTypeName() const { return "学生"; }
 
+// 保存学生姓名、学号、院系和借阅上限。
 bool Student::saveProfileFields(ostream& out) const {
     out << quoted(name) << ' ' << quoted(studentId) << ' ' << quoted(department)
         << ' ' << maxBorrow;
     return static_cast<bool>(out);
 }
 
+// 读取并校验学生档案字段。
 bool Student::loadProfileFields(istream& in) {
     string loadedName, loadedId, loadedDepartment;
     int loadedMaxBorrow;
@@ -44,6 +46,7 @@ bool Student::loadProfileFields(istream& in) {
 
 int Student::getMaxBorrow() const { return maxBorrow > 0 ? maxBorrow : 3; }
 
+// 设置学生纸质资源借期；电子资源没有借期。
 int Student::getLoanDays(const Resource* r) const {
     if (!r) return 30;
     if (dynamic_cast<const EResource*>(r)) return 0;

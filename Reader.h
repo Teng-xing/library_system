@@ -23,7 +23,8 @@ class Reader {
 protected:
     string name;
     int maxBorrow;
-    vector<BorrowRecord> myBorrow;
+    // vector 容器：保存该读者当前未归还的借阅记录
+	vector<BorrowRecord> myBorrow;//存放当前借阅的资源记录 
     // 逾期罚款标准（元/天），所有借阅人共用
     static const double DAILY_FINE;
 public:
@@ -45,23 +46,23 @@ public:
     virtual string getReaderType() const;
     virtual string getTypeName() const;
     virtual int getLoanDays(const Resource* r) const;
-
-    virtual bool borrow(Resource* r);
+	//借阅归还
+	virtual bool borrow(Resource* r);//借阅资源
     virtual bool giveBack(Resource* r);
     void showBorrowed() const;
     void showInfo() const;
-    double calcFine(const BorrowRecord& rec) const;
+	double calcFine(const BorrowRecord& rec) const;//计算逾期天数 。。。。
 
-    bool hasBorrowed() const;
+	bool hasBorrowed() const;//判断是否有借阅记录
     int getBorrowCount() const;
-    const vector<BorrowRecord>& getBorrowRecords() const;
-    bool setBorrowRecords(const vector<BorrowRecord>& records);
+	const vector<BorrowRecord>& getBorrowRecords() const;//获取借阅记录
+	bool setBorrowRecords(const vector<BorrowRecord>& records);//设置借阅记录 
 
     static bool isValidReaderNumber(const string& value);
     static double getDailyFine();
 
     // 读写读者档案（由 ReaderManager 统一调用）
-    virtual bool saveProfileFields(ostream& out) const;
+	virtual bool saveProfileFields(ostream& out) const;//读者的输入输出流保存和读取
     virtual bool loadProfileFields(istream& in);
 };
 

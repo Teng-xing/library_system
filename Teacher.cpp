@@ -22,12 +22,14 @@ string Teacher::getReaderId() const { return "teacher:" + teacherId; }
 string Teacher::getReaderType() const { return "TEACHER"; }
 string Teacher::getTypeName() const { return "教师"; }
 
+// 保存教师姓名、工号、院系和借阅上限。
 bool Teacher::saveProfileFields(ostream& out) const {
     out << quoted(name) << ' ' << quoted(teacherId) << ' ' << quoted(department)
         << ' ' << maxBorrow;
     return static_cast<bool>(out);
 }
 
+// 读取并校验教师档案字段。
 bool Teacher::loadProfileFields(istream& in) {
     string loadedName, loadedId, loadedDepartment;
     int loadedMaxBorrow;
@@ -43,6 +45,7 @@ bool Teacher::loadProfileFields(istream& in) {
 
 int Teacher::getMaxBorrow() const { return maxBorrow > 0 ? maxBorrow : 8; }
 
+// 设置教师纸质资源借期；电子资源没有借期。
 int Teacher::getLoanDays(const Resource* r) const {
     if (!r) return 60;
     if (dynamic_cast<const EResource*>(r)) return 0;
